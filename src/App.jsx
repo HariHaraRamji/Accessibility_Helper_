@@ -7,6 +7,7 @@ import SpeechToText from './pages/SpeechToText';
 import ObjectDetection from './pages/ObjectDetection';
 import SoundDetection from './pages/SoundDetection';
 import MedicationReminder from './pages/MedicationReminder';
+import SmartLens from './pages/SmartLens';
 import About from './pages/About';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsAndConditions from './pages/TermsAndConditions';
@@ -39,6 +40,7 @@ function App() {
             <Route path="/detection" element={<ObjectDetection />} />
             <Route path="/sound" element={<SoundDetection />} />
             <Route path="/medicine" element={<MedicationReminder />} />
+            <Route path="/smart-lens" element={<SmartLens />} />
             <Route path="/about" element={<About />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<TermsAndConditions />} />

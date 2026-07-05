@@ -10,6 +10,11 @@ const ObjectDetection = () => {
     const voiceEnabledRef = useRef(true);
     const lastSpokenRef = useRef("");
     const lastAnnouncementTime = useRef(0);
+    const isSpeakingRef = useRef(false);
+    const pendingMsgRef = useRef(null);
+    const keepAliveRef = useRef(null);
+    const clearFrameCount = useRef(0);
+    const lastThreatLevel = useRef(0);
 
     const [status, setStatus] = useState("loading-model");
     const [error, setError] = useState("");
@@ -28,13 +33,72 @@ const ObjectDetection = () => {
     useEffect(() => { voiceEnabledRef.current = voiceEnabled; }, [voiceEnabled]);
 
     // --- Voice Implementation ---
-    const speak = (msg) => {
+    // Chrome bug: speechSynthesis stops at period/sentence boundaries.
+    // Fix: replace periods with commas in spoken text so TTS reads it as one phrase.
+    // Also uses keepalive timer to prevent Chrome's silent-stop bug.
+    const speak = (msg, urgent = false) => {
         if (!voiceEnabledRef.current || !msg) return;
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(msg);
-        utterance.rate = 1.0;
+
+        // Convert periods to commas for speech (display text keeps periods)
+        // This prevents Chrome from stopping at sentence boundaries
+        const spokenText = msg.replace(/\./g, ',');
+
+        if (urgent) {
+            // URGENT: Cancel everything and speak NOW (e.g. person suddenly appears)
+            window.speechSynthesis.cancel();
+            clearKeepAlive();
+            isSpeakingRef.current = false;
+            pendingMsgRef.current = null;
+        } else if (isSpeakingRef.current) {
+            // Non-urgent: queue it for after current speech finishes
+            pendingMsgRef.current = msg;
+            return;
+        }
+
+        isSpeakingRef.current = true;
+        const utterance = new SpeechSynthesisUtterance(spokenText);
+        utterance.rate = 1.05;
         utterance.pitch = 1;
+
+        utterance.onend = () => {
+            isSpeakingRef.current = false;
+            clearKeepAlive();
+            // If a newer message was queued while we were speaking, speak it now
+            if (pendingMsgRef.current) {
+                const next = pendingMsgRef.current;
+                pendingMsgRef.current = null;
+                lastSpokenRef.current = next;
+                lastAnnouncementTime.current = Date.now();
+                speak(next);
+            }
+        };
+        utterance.onerror = () => {
+            isSpeakingRef.current = false;
+            pendingMsgRef.current = null;
+            clearKeepAlive();
+        };
+
         window.speechSynthesis.speak(utterance);
+        startKeepAlive();
+    };
+
+    // Chrome keepalive: Chrome silently stops speaking after ~15s.
+    // Calling pause()/resume() on a timer prevents this.
+    const startKeepAlive = () => {
+        clearKeepAlive();
+        keepAliveRef.current = setInterval(() => {
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.pause();
+                window.speechSynthesis.resume();
+            }
+        }, 5000);
+    };
+
+    const clearKeepAlive = () => {
+        if (keepAliveRef.current) {
+            clearInterval(keepAliveRef.current);
+            keepAliveRef.current = null;
+        }
     };
 
     // --- Model Loading ---
@@ -163,16 +227,25 @@ const ObjectDetection = () => {
         let distance = "Clear";
 
         if (detections.length === 0) {
+            // Stabilization: require 10+ consecutive clear frames before switching
+            // from threat to clear. Prevents flicker from cancelling real guidance.
+            clearFrameCount.current++;
+            if (lastThreatLevel.current >= 2 && clearFrameCount.current < 10) {
+                // Still too early — detection probably just flickered, keep old state
+                return;
+            }
+            lastThreatLevel.current = 0;
             setResults({ guidance, objects: objectList, hazards, distance, direction });
             const now = Date.now();
-            const voiceMsg = `${guidance}`;
-            if (status === "running" && (voiceMsg !== lastSpokenRef.current || now - lastAnnouncementTime.current > 5000)) {
-                lastSpokenRef.current = voiceMsg;
+            if (status === "running" && (guidance !== lastSpokenRef.current || now - lastAnnouncementTime.current > 5000)) {
+                lastSpokenRef.current = guidance;
                 lastAnnouncementTime.current = now;
-                speak(voiceMsg);
+                speak(guidance);
             }
             return;
         }
+        // Reset clear frame counter when we have detections
+        clearFrameCount.current = 0;
 
         // 3. Enrich each detection with clamped position + distance info
         const enriched = detections.map(det => {
@@ -273,13 +346,14 @@ const ObjectDetection = () => {
         };
         setResults(finalResults);
 
-        // 8. Voice Announcement (every 3s or on change)
+        // 8. Voice Announcement — urgent for close threats, normal otherwise
         const now = Date.now();
-        const voiceMsg = `${guidance}. ${direction}.`;
-        if (status === "running" && (voiceMsg !== lastSpokenRef.current || now - lastAnnouncementTime.current > 3000)) {
-            lastSpokenRef.current = voiceMsg;
+        const isUrgent = threatDist.level >= 2 && lastThreatLevel.current < 2;
+        lastThreatLevel.current = threatDist.level;
+        if (status === "running" && (guidance !== lastSpokenRef.current || now - lastAnnouncementTime.current > 3000)) {
+            lastSpokenRef.current = guidance;
             lastAnnouncementTime.current = now;
-            speak(voiceMsg);
+            speak(guidance, isUrgent);
         }
     };
 
@@ -307,6 +381,13 @@ const ObjectDetection = () => {
             videoRef.current.srcObject = null;
         }
         cancelAnimationFrame(requestRef.current);
+        window.speechSynthesis.cancel();
+        clearKeepAlive();
+        isSpeakingRef.current = false;
+        pendingMsgRef.current = null;
+        lastSpokenRef.current = "";
+        clearFrameCount.current = 0;
+        lastThreatLevel.current = 0;
         setStatus("idle");
         setResults({ guidance: "Engine Idle", objects: [], hazards: "None", distance: "N/A", direction: "N/A" });
     }
