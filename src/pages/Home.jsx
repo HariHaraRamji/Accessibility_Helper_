@@ -54,27 +54,6 @@ const Home = () => {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-6 gap-6">
-                        {/* Featured: AI Smart Lens (Multimodal Gemini AI) */}
-                        <Link to="/smart-lens" className="md:col-span-6 bg-gradient-to-br from-purple-900/10 via-[#0a1122]/60 to-pink-900/10 border-purple-500/40 hover:border-purple-400 p-8 asymmetric-card shadow-2xl border-2 transition-all group no-underline relative overflow-hidden" style={{ boxShadow: '0 10px 30px -10px rgba(139, 92, 246, 0.2)' }}>
-                            <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
-                            <div className="flex justify-between items-start mb-8 md:mb-12">
-                                <div className="p-4 bg-gradient-to-br from-purple-600 to-pink-600 text-white rounded-xl shadow-lg shadow-purple-500/20">
-                                    <span className="material-symbols-outlined text-4xl">photo_camera</span>
-                                </div>
-                                <div className="flex gap-2">
-                                    <span className="px-3 py-1 bg-purple-900/50 text-purple-300 font-bold border border-purple-500/30 rounded-full text-xs font-label">GEMINI 2.5 FLASH</span>
-                                    <span className="px-3 py-1 bg-pink-900/50 text-pink-300 font-bold border border-pink-500/30 rounded-full text-xs font-label">PRO / MULTIMODAL</span>
-                                </div>
-                            </div>
-                            <h3 className="text-2xl md:text-3xl font-black text-on-surface mb-3 tracking-tight">AI Smart Lens</h3>
-                            <p className="text-on-surface-variant mb-6 max-w-3xl leading-relaxed text-sm md:text-base">
-                                Assistive vision powered by state-of-the-art multimodal AI. Snap environment scenes to narrate spatial surroundings, read safety labels on medicine bottles, simplify complex visual texts, or hold a conversation about your surroundings.
-                            </p>
-                            <span className="inline-flex items-center gap-2 text-purple-400 font-extrabold group-hover:translate-x-2 transition-transform focus:ring-4 focus:ring-purple-500 p-1 outline-none">
-                                Launch AI Lens <span className="material-symbols-outlined">arrow_right_alt</span>
-                            </span>
-                        </Link>
-
                         {/* Feature 1: Neural Narrator (Large) */}
                         <Link to="/tts" className="md:col-span-3 bg-surface-container-lowest border-outline-variant/30 hover:border-primary p-8 asymmetric-card shadow-sm border-2 transition-colors group no-underline">
                             <div className="flex justify-between items-start mb-16">

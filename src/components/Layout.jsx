@@ -9,7 +9,6 @@ const Layout = ({ children }) => {
 
     const navLinks = [
         { name: 'Dashboard', path: '/' },
-        { name: 'AI Lens', path: '/smart-lens' },
         { name: 'Narrator', path: '/tts' },
         { name: 'Dictation', path: '/stt' },
         { name: 'Vision AI', path: '/detection' },
