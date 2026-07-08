@@ -137,7 +137,18 @@ const Home = () => {
                             />
                             <div className="mt-8 bg-primary p-8 rounded-2xl shadow-2xl">
                                 <p className="text-on-primary font-bold italic text-lg text-center">"Accessibility gives everyone the power to live independently and confidently every single day."</p>
-                                <p className="text-on-primary opacity-80 text-sm text-center mt-2 font-bold">— Hari hara Ramji</p>
+                                <p 
+                                    className="text-center mt-2"
+                                    style={{
+                                        fontFamily: "'Dancing Script', cursive",
+                                        fontSize: '1.1rem',
+                                        color: '#FFD700',
+                                        fontStyle: 'normal',
+                                        letterSpacing: '0.05em'
+                                    }}
+                                >
+                                    — Hari Hara Ramji
+                                </p>
                             </div>
                         </div>
                     </div>
